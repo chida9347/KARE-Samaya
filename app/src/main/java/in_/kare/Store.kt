@@ -19,8 +19,23 @@ class Store(private val c: Context) {
   }
   private val marks get() = c.getSharedPreferences("att-$section", 0)
   fun mark(date: LocalDate, p: Period) = marks.getString("$date|${p.start}", null)?.substringBefore('|')
-  fun setMark(date: LocalDate, p: Period, m: String?) = marks.edit().apply {
-    if (m == null) remove("$date|${p.start}") else putString("$date|${p.start}", "$m|${p.subject}") }.apply()
+  private val last get() = c.getSharedPreferences("undo-$section", 0)
+  fun setMark(date: LocalDate, p: Period, m: String?) {
+    val key = "$date|${p.start}"
+    val old = marks.getString(key, null)
+    val new = m?.let { "$it|${p.subject}" }
+    if (old == new) return
+    last.edit().putString("key", key).putString("old", old).apply()
+    write(key, new)
+  }
+  private fun write(key: String, v: String?) = marks.edit().apply { if (v == null) remove(key) else putString(key, v) }.apply()
+  fun canUndo() = last.contains("key")
+  /** Reverses the latest change, from the app or the widget (one step). */
+  fun undo() {
+    val key = last.getString("key", null) ?: return
+    write(key, last.getString("old", null))
+    last.edit().clear().apply()
+  }
   /** subject to (attended, conducted); cancelled hours are not conducted */
   fun summary() = marks.all.values.map { it.toString().split("|", limit = 2) }
     .filter { it[0] != "C" }.groupBy { it[1] }
@@ -28,3 +43,4 @@ class Store(private val c: Context) {
 }
 fun LocalDate.dayName(): String = dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
 fun hhmm(t: LocalTime) = "%02d:%02d".format(t.hour, t.minute)
+fun clock(t: String): String = LocalTime.parse(t).format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
