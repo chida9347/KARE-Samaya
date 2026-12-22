@@ -1,0 +1,1 @@
+<resources><style name="App" parent="android:Theme.Material.NoActionBar"><item name="android:windowSplashScreenBackground">@color/navy</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/logo</item></style></resources>
