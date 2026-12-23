@@ -1,5 +1,13 @@
 package in_.kare
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.*
@@ -10,6 +18,7 @@ import androidx.glance.appwidget.*
 import androidx.glance.appwidget.action.*
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.layout.*
 import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
@@ -21,13 +30,51 @@ private val startKey = ActionParameters.Key<String>("start")
 private val markKey = ActionParameters.Key<String>("mark")
 
 suspend fun refreshWidget(context: Context) {
-  GlanceAppWidgetManager(context).getGlanceIds(TodayWidget::class.java).forEach { id ->
+  val ids = GlanceAppWidgetManager(context).getGlanceIds(TodayWidget::class.java)
+  ids.forEach { id ->
     updateAppWidgetState(context, id) { it[tick] = System.nanoTime() }
     TodayWidget().update(context, id)
+  }
+  if (ids.isNotEmpty()) scheduleWidgetRefresh(context)
+}
+
+private fun refreshIntent(context: Context) = PendingIntent.getBroadcast(context, 0,
+  Intent(context, WidgetRefreshReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+/** Inexact alarms need no exact-alarm permission. The widget's periodic update
+ * remains a fallback when the device delays background work. */
+private fun scheduleWidgetRefresh(context: Context) {
+  val now = LocalDateTime.now()
+  val store = Store(context)
+  val calendar = DayOrderStore(context).calendar()
+  val boundaries = periodsOn(store.timetable(), calendar, now.toLocalDate())
+    .filter { it.busy }.flatMap { listOf(it.start, it.end) }
+    .map { now.toLocalDate().atTime(LocalTime.parse(it)) }.filter { it.isAfter(now) }
+  val hours = (0..23).map { now.toLocalDate().atTime(it, 0) }.filter { it.isAfter(now) }
+  val next = (boundaries + hours + now.toLocalDate().plusDays(1).atStartOfDay()).minOrNull()!!
+  context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+    AlarmManager.RTC_WAKEUP, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), refreshIntent(context))
+}
+
+class WidgetRefreshReceiver : BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent) {
+    val pending = goAsync()
+    CoroutineScope(Dispatchers.IO).launch {
+      try { refreshWidget(context) } finally { pending.finish() }
+    }
   }
 }
 
 private fun style(size: Int, color: Color = Color.White) = TextStyle(color = ColorProvider(color), fontSize = size.sp)
+
+private fun stickerResource(hour: Int) = when (hour) {
+  19 -> R.drawable.widget_sticker_19
+  20 -> R.drawable.widget_sticker_20
+  21 -> R.drawable.widget_sticker_21
+  22 -> R.drawable.widget_sticker_22
+  23 -> R.drawable.widget_sticker_23
+  else -> R.drawable.widget_sticker
+}
 
 @Composable private fun GlassButton(label: String, modifier: GlanceModifier, on: Boolean, action: Action) =
   Box(modifier.height(40.dp).background(ImageProvider(if (on) R.drawable.pill_on else R.drawable.pill_off)).clickable(action),
@@ -40,19 +87,63 @@ class TodayWidget : GlanceAppWidget() {
       val store = Store(context)
       val table = store.timetable()
       val today = LocalDate.now(); val time = hhmm(LocalTime.now())
-      val s = stateAt(table, today.dayName(), time)
-      val next = (0L..7L).asSequence().map { today.plusDays(it) }.mapNotNull { d ->
-        table.filter { it.busy && it.day == d.dayName() && (d != today || it.start > time) }
-          .minByOrNull { it.start }?.let { d to it } }.firstOrNull()
+      val calendar = DayOrderStore(context).calendar()
+      val s = stateOn(table, calendar, today, time)
+      val next = nextClass(table, calendar, today, time)
+      val mode = widgetMode(LocalTime.now())
+      if (mode == WidgetMode.ATTENDANCE) {
+        val subjects = store.subjectCounts().entries.toList()
+        Column(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.glass_panel)).padding(12.dp)) {
+          Text("Attendance · All subjects", GlanceModifier.clickable(actionStartActivity<MainActivity>()), style(16, Mint))
+          LazyColumn(GlanceModifier.fillMaxSize()) {
+            items(subjects.size) { index ->
+              val (subject, counts) = subjects[index]
+              val (a, c) = counts
+              Text("$subject · ${if (c == 0) "—" else "${100 * a / c}%"} ($a/$c)",
+                GlanceModifier.padding(vertical = 4.dp), style(13))
+            }
+          }
+        }
+        return@provideContent
+      }
+      if (mode == WidgetMode.STICKER) {
+        Column(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.glass_panel))
+          .padding(12.dp).clickable(actionStartActivity<MainActivity>()),
+          horizontalAlignment = Alignment.CenterHorizontally) {
+          Image(ImageProvider(stickerResource(LocalTime.now().hour)), contentDescription = "Smiling sticker",
+            modifier = GlanceModifier.size(80.dp))
+          Text(stickerCaption(LocalTime.now().hour), style = style(16, Mint))
+        }
+        return@provideContent
+      }
+      if (mode == WidgetMode.MORNING) {
+        Column(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.glass_panel))
+          .padding(16.dp).clickable(actionStartActivity<MainActivity>())) {
+          Text("Good morning!", style = style(18, Mint))
+          next?.let { (d, p) ->
+            Text("Next: ${p.title}", style = style(16))
+            Text("${d.dayName()} · ${clock(p.start)} – ${clock(p.end)}", style = style(12, Soft))
+            Text(p.detail, style = style(12, Soft))
+          } ?: Text("No upcoming class published", style = style(12, Soft))
+        }
+        return@provideContent
+      }
       // The buttons always mark the class named above them
-      val target = table.filter { it.busy && it.day == today.dayName() && it.start <= time }.maxByOrNull { it.start }
+      val target = periodsOn(table, calendar, today).filter { it.busy && it.start <= time }.maxByOrNull { it.start }
       Column(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.glass_panel)).padding(16.dp)
         .clickable(actionStartActivity<MainActivity>())) {
-        Text(if (store.section == null) "Tap to set up KARE Samaya" else s.message, style = style(14, Mint))
+        val onBreak = s.current == null && next?.date == today &&
+          periodsOn(table, calendar, today).any { it.busy && it.start < time }
+        Text(if (store.section == null) "Tap to set up KARE Samaya"
+          else if (onBreak) "Take a break" else s.message, style = style(14, Mint))
+        Text(calendar.label(today), style = style(12, Soft), maxLines = 1)
+        if (onBreak && time >= "12:00" && time < "14:00") {
+          Text(lunchMessage(today.dayOfWeek), style = style(14, Amber))
+        }
         s.current?.let { Text("Now: ${it.title} · till ${clock(it.end)}", style = style(13), maxLines = 1) }
         next?.let { (d, p) ->
-          Text("Next: ${p.title}", style = style(18), maxLines = 1)
-          Text("${d.dayName().take(3).uppercase()} ${clock(p.start)} – ${clock(p.end)} · ${p.room ?: "-"}", style = style(12, Soft))
+          Text("Next: ${p.title}", style = style(15), maxLines = 2)
+          Text("${d.dayName().take(3).uppercase()} ${clock(p.start)} – ${clock(p.end)} · ${p.detail}", style = style(12, Soft), maxLines = 2)
         }
         if (target != null) {
           val mark = store.mark(today, target)
@@ -86,7 +177,11 @@ class MarkAction : ActionCallback {
   override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
     val store = Store(context)
     val date = LocalDate.parse(parameters[dateKey] ?: return)
-    val period = store.timetable().find { it.busy && it.day == date.dayName() && it.start == parameters[startKey] } ?: return
+    if (date != LocalDate.now()) return
+    val period = periodsOn(store.timetable(), DayOrderStore(context).calendar(), date)
+      .find { it.busy && it.start == parameters[startKey] } ?: return
+    if (LocalTime.now().isBefore(LocalTime.parse(period.start))) return
+    if (parameters[markKey] !in listOf("P", "A")) return
     store.setMark(date, period, parameters[markKey])
     refreshWidget(context)
   }
@@ -96,4 +191,14 @@ class UndoAction : ActionCallback {
     Store(context).undo(); refreshWidget(context)
   }
 }
-class WidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget = TodayWidget() }
+class WidgetReceiver : GlanceAppWidgetReceiver() {
+  override val glanceAppWidget = TodayWidget()
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    super.onUpdate(context, manager, ids)
+    scheduleWidgetRefresh(context)
+  }
+  override fun onDisabled(context: Context) {
+    super.onDisabled(context)
+    context.getSystemService(AlarmManager::class.java).cancel(refreshIntent(context))
+  }
+}

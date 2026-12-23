@@ -12,8 +12,8 @@ class DayOrderCalendar(
     declared: Set<LocalDate> = emptySet()
 ) {
     private val dates = official.keys.sorted()
-    private val first = dates.first()
-    private val last = dates.last()
+    private val first = dates.firstOrNull()
+    private val last = dates.lastOrNull()
 
     // Remaining working days take the orders in sequence. Orders pushed past the end are dropped.
     private val effective: Map<LocalDate, Int> =
@@ -21,7 +21,8 @@ class DayOrderCalendar(
             .zip(dates.map { official.getValue(it) })
             .toMap()
 
-    fun isPublished(date: LocalDate) = !date.isBefore(first) && !date.isAfter(last)
+    fun isPublished(date: LocalDate) =
+        first != null && last != null && !date.isBefore(first) && !date.isAfter(last)
 
     /** Day Order 1-5, or null on a holiday or outside the semester. */
     fun orderOn(date: LocalDate): Int? = effective[date]
@@ -69,7 +70,10 @@ class DayOrderStore(private val context: Context) {
 
     fun isDeclaredHoliday(date: LocalDate) = date.toString() in declared()
 
+    fun declaredHolidays(): List<LocalDate> = declared().map { LocalDate.parse(it) }.sortedDescending()
+
     fun declareHoliday(date: LocalDate) {
+        if (calendar().orderOn(date) == null) return
         prefs.edit().putStringSet("declared", declared() + date.toString()).apply()
     }
 
