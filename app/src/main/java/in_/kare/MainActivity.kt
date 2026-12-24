@@ -63,7 +63,6 @@ class MainActivity : ComponentActivity() {
   val table = remember(store.section, store.elective, revision) { store.timetable() }
   var tab by remember { mutableIntStateOf(0) }
   var now by remember { mutableStateOf(LocalDateTime.now()) }
-  var date by remember { mutableStateOf(LocalDate.now()) }
   val context = androidx.compose.ui.platform.LocalContext.current
   val scope = rememberCoroutineScope()
   var editingPeriod by remember { mutableStateOf<Period?>(null) }
@@ -96,49 +95,14 @@ class MainActivity : ComponentActivity() {
             Text("Overall attendance", color = Soft) } }
           items(periodsOn(table, calendar, today).filter { it.busy }) { PeriodCard(it) { editingPeriod = it } }
         }
-        1 -> table.filter { it.busy }.groupBy { it.day }.forEach { (d, list) ->
-          item { Text(d, color = Mint, fontSize = 22.sp) }
-          items(list) { PeriodCard(it) { editingPeriod = it } } }
-        2 -> {
-          item { Row(verticalAlignment = Alignment.CenterVertically) {
-            Pill("‹", false) { date = date.minusDays(1) }
-            Text("${date.dayName()}\n$date", Modifier.weight(1f).padding(horizontal = 12.dp), color = Mint)
-            Pill("›", false) { date = date.plusDays(1) } } }
-          item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Today", false) { date = now.toLocalDate() }
-            Pill("Next week", false) { date = date.plusWeeks(1) }
-          } }
-          if (date > now.toLocalDate()) item { Text("Upcoming classes · attendance opens when class starts", color = Soft) }
-          item { Text(calendar.label(date), color = Mint) }
-          item { HolidayControl(date, calendar, dayStore) { calendarChanged() } }
-          val scheduled = periodsOn(table, calendar, date).filter { it.busy }
-          val attendance = if (dayStore.isDeclaredHoliday(date)) emptyList()
-            else store.attendancePeriods(date, scheduled)
-          items(attendance, key = { "$date|${it.start}|${it.subject}|$r" }) { p ->
-            val open = date < now.toLocalDate() || (date == now.toLocalDate() && p.start <= hhmm(now.toLocalTime()))
-            val m = store.mark(date, p)
-            fun set(k: String) { store.setMark(date, p, if (m == k) null else k); revision++; scope.launch { refreshWidget(context) } }
-            GlassCard { Text(p.title, color = Mint, fontSize = 18.sp)
-              Text("${clock(p.start)} – ${clock(p.end)} · ${p.detail}", color = Soft)
-              TextButton(onClick = { editingPeriod = p }) { Text("Edit venue / lecturer") }
-              Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                Pill("✓ Attended", m == "P", open) { set("P") }
-                Pill("✕ Absent", m == "A", open, Coral) { set("A") }
-                Pill("Cancelled", m == "C", open, Amber) { set("C") } } } }
-          item(key = "undo$r") { Pill("Undo last mark", false, store.canUndo()) { store.undo(); revision++; scope.launch { refreshWidget(context) } } }
-          item { Text("By subject", color = Mint, fontSize = 22.sp) }
-          items(store.subjectCounts().entries.toList(), key = { "${it.key}$r" }) { (sub, v) -> val (a, c) = v
-            GlassCard { Text(sub); Text(if (c == 0) "–" else "%.1f%%".format(100.0 * a / c), color = if (needed(a, c) > 0) Amber else Mint, fontSize = 30.sp)
-              Text("$a attended of $c completed", color = Soft)
-              if (needed(a, c) > 0) Text("Below 75%: attend the next ${needed(a, c)}", color = Amber)
-              TextButton(onClick = { editingSubject = sub }) { Text("Edit counts") } } }
-        }
+        1 -> item { WeekScreen(store, calendar, now) { saved() } }
+        2 -> item { AttendanceScreen(store, dayStore, calendar, now) { saved() } }
         else -> item { val id = store.section.orEmpty().split("-", limit = 3)
           GlassCard { Text("Department: ${id.getOrElse(0) { "" }.uppercase()}"); Text("Year: ${id.getOrElse(1) { "" }}")
             Text("Section: ${id.getOrElse(2) { "" }.uppercase()}")
             if (id.take(2) == listOf("ece", "3")) Text("Elective: ${store.elective?.substringAfter("elective-") ?: "none"}")
             Pill("Change profile", true) { setup = true }
-            Text("KARE Samaya 1.2 · bundled timetable version 1", color = Soft)
+            Text("KARE Samaya 1.3 · bundled timetable version 1", color = Soft)
             Text("Declared holidays", color = Mint)
             if (dayStore.declaredHolidays().isEmpty()) Text("None", color = Soft)
             dayStore.declaredHolidays().forEach { d ->
