@@ -108,7 +108,8 @@ private val Box16 = RoundedCornerShape(16.dp)
       list.forEach { p ->
         val m = store.mark(date, p)
         GlassCard {
-          Text("${clock(p.start)}  ·  ${p.title}", color = Mint, fontSize = 16.sp)
+          Text(p.title, color = Mint, fontSize = 18.sp)
+          Text(listOfNotNull(clock(p.start), p.faculty, p.smallCode).joinToString(" · "), color = Soft, fontSize = 12.sp)
           Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(Triple("P", "✓ Present", Mint), Triple("A", "✕ Absent", Coral), Triple("C", "⊘ Cancelled", Amber))
               .forEach { (k, label, accent) -> Tile(m == k, Modifier.weight(1f), open(p), accent,
@@ -119,12 +120,17 @@ private val Box16 = RoundedCornerShape(16.dp)
       if (store.canUndo()) TextButton({ store.undo(); saved() }) { Text("↶ Undo last mark") }
       HolidayControl(date, calendar, days) { saved() }
     } else {
+      val info = store.timetable().filter { it.busy }.groupBy { it.subject }
       store.subjectCounts().forEach { (sub, v) ->
+        val first = info[sub]?.first()
+        val title = first?.display ?: courseNames[sub] ?: sub
+        val small = (info[sub].orEmpty().mapNotNull { it.faculty }.distinct() + listOfNotNull(sub.takeIf { it != title })).joinToString(" · ")
         val (a, c) = v
         val low = needed(a, c) > 0
         Box(Modifier.clickable { editing = sub }) { GlassCard {
-          Row { Text(sub, Modifier.weight(1f), fontSize = 16.sp)
+          Row { Text(title, Modifier.weight(1f), fontSize = 16.sp)
             Text(if (c == 0) "–" else "${100 * a / c}%", color = if (low) Amber else Mint, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+          if (small.isNotEmpty()) Text(small, color = Soft, fontSize = 12.sp)
           LinearProgressIndicator(progress = { if (c == 0) 0f else a.toFloat() / c },
             modifier = Modifier.fillMaxWidth(), color = if (low) Amber else Mint)
           Text(when { c == 0 -> "Not marked yet"; low -> "$a/$c · attend the next ${needed(a, c)}"
@@ -134,7 +140,7 @@ private val Box16 = RoundedCornerShape(16.dp)
       Text("Tap a subject to edit its counts", color = Soft, fontSize = 12.sp)
     }
   }
-  editing?.let { sub -> CountsDialog(sub, store.summary()[sub] ?: (0 to 0), dismiss = { editing = null },
+  editing?.let { sub -> CountsDialog(courseNames[sub] ?: sub, store.summary()[sub] ?: (0 to 0), dismiss = { editing = null },
     save = { a, c -> store.setCounts(sub, a, c); editing = null; saved() },
     reset = { store.resetCounts(sub); editing = null; saved() }) }
 }

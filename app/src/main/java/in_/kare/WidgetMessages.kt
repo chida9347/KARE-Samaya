@@ -8,7 +8,7 @@ enum class WidgetMode { MORNING, CLASSES, ATTENDANCE, STICKER }
 fun widgetMode(time: LocalTime): WidgetMode = when (time.hour) {
   in 0..8 -> WidgetMode.MORNING
   in 9..16 -> WidgetMode.CLASSES
-  17 -> WidgetMode.ATTENDANCE
+  17, 19, 21, 23 -> WidgetMode.ATTENDANCE
   else -> WidgetMode.STICKER
 }
 

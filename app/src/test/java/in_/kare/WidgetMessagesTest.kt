@@ -14,7 +14,7 @@ class WidgetMessagesTest {
     assertEquals(WidgetMode.CLASSES, mode("16:59"))
     assertEquals(WidgetMode.ATTENDANCE, mode("17:00"))
     assertEquals(WidgetMode.STICKER, mode("18:00"))
-    assertEquals(WidgetMode.STICKER, mode("23:59"))
+    assertEquals(WidgetMode.ATTENDANCE, mode("23:59"))
   }
   @Test fun foodAndCaptions() {
     assertEquals("It's chicken time!", lunchMessage(DayOfWeek.MONDAY))

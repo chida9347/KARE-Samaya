@@ -9,8 +9,10 @@ data class Period(val day: String, val start: String, val end: String, val type:
     val code: String?, val faculty: String?, val room: String?, val raw: String, val name: String? = null) {
   val busy get() = type == "class" || type == "lab" || type == "special"
   val subject get() = code ?: raw
-  val title get() = subject + (name?.let { " · $it" } ?: "") + if (type == "lab") " (Lab)" else ""
-  val detail get() = listOfNotNull(room, faculty).joinToString(" · ")
+  val display get() = name ?: courseNames[code] ?: subject
+  val smallCode get() = code?.takeIf { it != display }
+  val title get() = display + if (type == "lab") " (Lab)" else ""
+  val detail get() = listOfNotNull(room, faculty, smallCode).joinToString(" · ")
 }
 data class Now(val message: String, val current: Period?, val next: Period?)
 

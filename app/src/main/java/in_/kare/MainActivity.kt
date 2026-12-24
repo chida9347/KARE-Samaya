@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
     year?.let { y -> val prefix = "$dept-$y-"
       Choices("Section (tap to finish)", secs.filter { it.startsWith(prefix) }, null, { it.removePrefix(prefix).uppercase() }) {
         store.section = it; store.elective = elective; done() } }
-    Text("Conceptualised and developed by a Telugu–Kannada-speaking student at KARE. Not an official university app.", fontSize = 12.sp)
+    Text("Developed by nimma geleya, mee snehithudu.\nNot an official university app.", fontSize = 12.sp)
   }
 }
 
@@ -102,13 +102,13 @@ class MainActivity : ComponentActivity() {
             Text("Section: ${id.getOrElse(2) { "" }.uppercase()}")
             if (id.take(2) == listOf("ece", "3")) Text("Elective: ${store.elective?.substringAfter("elective-") ?: "none"}")
             Pill("Change profile", true) { setup = true }
-            Text("KARE Samaya 1.4 · bundled timetable version 1", color = Soft)
+            Text("KARE Samaya 1.5 · bundled timetable version 1", color = Soft)
             Text("Declared holidays", color = Mint)
             if (dayStore.declaredHolidays().isEmpty()) Text("None", color = Soft)
             dayStore.declaredHolidays().forEach { d ->
               Pill("Undo holiday · $d", false) { dayStore.undoHoliday(d); calendarChanged() }
             }
-            Text("Conceptualised and developed by a Telugu–Kannada-speaking student at KARE. Not an official university app.", color = Soft, fontSize = 12.sp) } }
+            Text("Developed by nimma geleya, mee snehithudu.\nNot an official university app.", color = Soft, fontSize = 12.sp) } }
       }
     }
   }
