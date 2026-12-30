@@ -40,6 +40,8 @@ private val Box16 = RoundedCornerShape(16.dp)
   val todayOrder = calendar.orderOn(now.toLocalDate())
   var order by remember { mutableIntStateOf(todayOrder ?: 1) }
   var editing by remember { mutableStateOf<List<Period>?>(null) }
+  var removing by remember { mutableStateOf<List<Period>?>(null) }
+  var adding by remember { mutableStateOf(false) }
   val day = DayOfWeek.of(order).name.lowercase().replaceFirstChar { it.uppercase() }
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -47,7 +49,7 @@ private val Box16 = RoundedCornerShape(16.dp)
         Text("Day $n", fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Text(if (n == todayOrder) "Today" else DayOfWeek.of(n).name.take(3), fontSize = 11.sp) } }
     }
-    val list = table.filter { it.busy && it.day == day }.sortedBy { it.start }
+    val list = table.filter { it.busy && it.day == day && it.only == null }.sortedBy { it.start }
     if (list.isEmpty()) Text("No classes", color = Soft)
     blocks(list).forEach { b ->
       val p = b.first()
@@ -62,10 +64,15 @@ private val Box16 = RoundedCornerShape(16.dp)
           Text(p.title, color = Mint, fontSize = 17.sp)
           Text(p.detail, color = Soft, fontSize = 12.sp) }
         if (live) Text("NOW", color = Amber, fontWeight = FontWeight.Bold)
+        TextButton({ removing = b }) { Text("✕") }
       }
     }
     Text("Tap a class to edit venue or lecturer", color = Soft, fontSize = 12.sp)
+    TextButton({ adding = true }) { Text("＋ Add class") }
+    YourChanges(store, saved)
   }
+  removing?.let { DeleteDialog(store, it, null, { removing = null }, saved) }
+  if (adding) AddDialog(store, day, null, { adding = false }, saved)
   editing?.let { b -> DetailsDialog(b.first(), dismiss = { editing = null },
     save = { room, faculty -> b.forEach { store.setDetails(it, room, faculty) }; editing = null; saved() },
     reset = { b.forEach { store.resetDetails(it) }; editing = null; saved() }) }
@@ -78,6 +85,8 @@ private val Box16 = RoundedCornerShape(16.dp)
   var subjects by remember { mutableStateOf(false) }
   var date by remember { mutableStateOf(today) }
   var editing by remember { mutableStateOf<String?>(null) }
+  var removing by remember { mutableStateOf<Period?>(null) }
+  var adding by remember { mutableStateOf(false) }
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Tile(!subjects, Modifier.weight(1f), click = { subjects = false }) { Text("Mark") }
@@ -105,6 +114,12 @@ private val Box16 = RoundedCornerShape(16.dp)
       if (unmarked.size > 1) Tile(true, Modifier.fillMaxWidth(), accent = Cyan,
         click = { unmarked.forEach { store.setMark(date, it, "P") }; saved() }) {
         Text("✓ Mark ${unmarked.size} unmarked as attended", fontWeight = FontWeight.Bold) }
+      val timetableDay = calendar.timetableDay(date)?.let { DayOfWeek.of(it.value).name.lowercase().replaceFirstChar { ch -> ch.uppercase() } }
+      if (timetableDay != null && calendar.orderOn(date) != null) {
+        TextButton({ adding = true }) { Text("＋ Add class") }
+        if (adding) AddDialog(store, timetableDay, date.toString(), { adding = false }, saved)
+      }
+      removing?.let { DeleteDialog(store, listOf(it), date.toString(), { removing = null }, saved) }
       list.forEach { p ->
         val m = store.mark(date, p)
         GlassCard {
@@ -117,6 +132,7 @@ private val Box16 = RoundedCornerShape(16.dp)
           }
         }
       }
+      scheduled.forEach { p -> TextButton({ removing = p }) { Text("Delete ${clock(p.start)} ${p.title}", color = Soft, fontSize = 12.sp) } }
       if (store.canUndo()) TextButton({ store.undo(); saved() }) { Text("↶ Undo last mark") }
       HolidayControl(date, calendar, days) { saved() }
     } else {

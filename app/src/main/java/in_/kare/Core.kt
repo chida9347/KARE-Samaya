@@ -6,7 +6,8 @@ import java.time.Duration
 import java.time.DayOfWeek
 
 data class Period(val day: String, val start: String, val end: String, val type: String,
-    val code: String?, val faculty: String?, val room: String?, val raw: String, val name: String? = null) {
+    val code: String?, val faculty: String?, val room: String?, val raw: String, val name: String? = null,
+    val only: String? = null, val hiddenOn: Set<String> = emptySet()) {
   val busy get() = type == "class" || type == "lab" || type == "special"
   val subject get() = code ?: raw
   val display get() = name ?: courseNames[code] ?: subject
@@ -59,7 +60,8 @@ fun adjustedCounts(base: Pair<Int, Int>, delta: Pair<Int, Int>): Pair<Int, Int> 
 fun periodsOn(all: List<Period>, calendar: DayOrderCalendar, date: LocalDate): List<Period> {
   val day = calendar.timetableDay(date) ?: return emptyList()
   val name = DayOfWeek.of(day.value).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
-  return all.filter { it.day == name }.sortedBy { it.start }
+  val on = date.toString()
+  return all.filter { it.day == name && (it.only == null || it.only == on) && on !in it.hiddenOn }.sortedBy { it.start }
 }
 
 data class DatedPeriod(val date: LocalDate, val period: Period)

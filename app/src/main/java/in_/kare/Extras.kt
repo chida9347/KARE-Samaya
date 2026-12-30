@@ -19,9 +19,11 @@ val courseNames: Map<String?, String> = mapOf(
   "213ECE2365" to "RTL Design using HDL",
   "213ECE3313" to "Embedded Linux for IoT Systems")
 
-data class Game(val number: Int, val streak: Int, val best: Int)
-/** [next] always differs from the current number, so there are no ties. */
-fun guess(g: Game, higher: Boolean, next: Int): Game {
-  val streak = if ((next > g.number) == higher) g.streak + 1 else 0
-  return Game(next, streak, maxOf(g.best, streak))
+data class Sum(val a: Int, val b: Int, val streak: Int, val best: Int) {
+  val answer get() = a * b
+  val options get() = listOf(answer, answer + a, answer - b).let { l -> val k = (a * 7 + b) % 3; l.drop(k) + l.take(k) }
+}
+fun reply(s: Sum, pick: Int, nextA: Int, nextB: Int): Sum {
+  val streak = if (pick == s.answer) s.streak + 1 else 0
+  return Sum(nextA, nextB, streak, maxOf(s.best, streak))
 }

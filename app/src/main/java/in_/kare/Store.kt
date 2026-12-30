@@ -4,6 +4,7 @@ import java.time.*
 import java.time.format.TextStyle
 import java.util.Locale
 import org.json.JSONObject
+import org.json.JSONArray
 
 class Store(private val c: Context) {
   private val prefs = c.getSharedPreferences("profile", 0)
@@ -16,13 +17,26 @@ class Store(private val c: Context) {
   fun timetable(): List<Period> {
     val id = section ?: return emptyList()
     val e = elective?.takeIf { id.startsWith("ece-3") }
-    val table = if (e == null) read(id) else merge(read(id), read(e))
-    return table.map { p ->
+    val base = if (e == null) read(id) else merge(read(id), read(e))
+    val dbo = prefs.getString("dbo", null)?.split("|")
+    return applyEdits(base, edits()).map { q ->
+      val p = if (dbo != null && "DESIGN BUILD" in q.raw.uppercase()) q.copy(faculty = dbo[0], room = dbo[1]) else q
       val saved = details.getString(detailKey(p), null)?.let { JSONObject(it) }
       if (saved == null) p else p.copy(room = saved.optString("room").ifBlank { null },
         faculty = saved.optString("faculty").ifBlank { null })
     }
   }
+  var dbo: String? get() = prefs.getString("dbo", null)
+    set(v) = prefs.edit().putString("dbo", v).apply()
+  private val changes get() = c.getSharedPreferences("edits-$section", 0)
+  fun edits(): List<Edit> = JSONArray(changes.getString("list", "[]")).let { a ->
+    (0 until a.length()).map { val o = a.getJSONObject(it)
+      fun s(k: String) = o.optString(k).ifBlank { null }
+      Edit(o.getBoolean("add"), s("day")!!, s("start")!!, s("subject")!!, s("date"), o.optInt("hours", 1), s("name"), s("faculty"), s("room")) } }
+  fun saveEdits(list: List<Edit>) = changes.edit().putString("list", JSONArray(list.map {
+    JSONObject().put("add", it.add).put("day", it.day).put("start", it.start).put("subject", it.subject)
+      .putOpt("date", it.date).put("hours", it.hours).putOpt("name", it.name).putOpt("faculty", it.faculty).putOpt("room", it.room) }).toString()).apply()
+  fun hide(periods: List<Period>, date: String?) = saveEdits(edits() + periods.map { Edit(false, it.day, it.start, it.subject, date) })
   private val details get() = c.getSharedPreferences("details-$section", 0)
   private fun detailKey(p: Period) = "${p.day}|${p.start}|${p.subject}"
   fun setDetails(p: Period, room: String, faculty: String) {

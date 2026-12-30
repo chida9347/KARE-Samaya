@@ -28,7 +28,8 @@ import java.time.*
 
 private val tick = longPreferencesKey("tick")
 private val openKey = booleanPreferencesKey("gameOpen")
-private val numberKey = intPreferencesKey("gameNumber")
+private val aKey = intPreferencesKey("gameA")
+private val bKey = intPreferencesKey("gameB")
 private val streakKey = intPreferencesKey("gameStreak")
 private val bestKey = intPreferencesKey("gameBest")
 private val moveKey = ActionParameters.Key<String>("move")
@@ -104,7 +105,8 @@ class TodayWidget : GlanceAppWidget() {
         Duration.between(LocalTime.parse(previous.end), LocalTime.parse(next.period.start)).toMinutes() >= 60
       val canPlay = store.section != null && (holiday || (longBreak && store.mark(today, previous!!) != null))
       val playing = currentState(key = openKey) == true
-      val number = currentState(key = numberKey) ?: 5
+      val a = currentState(key = aKey) ?: 6
+      val b = currentState(key = bKey) ?: 7
       val streak = currentState(key = streakKey) ?: 0
       val best = currentState(key = bestKey) ?: 0
       fun game(move: String) = actionRunCallback<GameAction>(actionParametersOf(moveKey to move))
@@ -112,15 +114,15 @@ class TodayWidget : GlanceAppWidget() {
         Column(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.glass_panel)).padding(12.dp),
           horizontalAlignment = Alignment.CenterHorizontally) {
           if (playing) {
-            Text("Higher or Lower?", style = style(14, Mint))
-            Text("$number", style = style(40, Amber))
+            Text("Quick Maths", style = style(14, Mint))
+            Text("$a × $b", style = style(34, Amber))
             Text("Streak $streak · Best $best", style = style(12, Soft))
             Row(GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
-              GlassButton("▲ Higher", GlanceModifier.defaultWeight(), false, game("up"))
-              Spacer(GlanceModifier.width(6.dp))
-              GlassButton("▼ Lower", GlanceModifier.defaultWeight(), false, game("down"))
-              Spacer(GlanceModifier.width(6.dp))
-              GlassButton("✕", GlanceModifier.width(44.dp), false, game("close"))
+              Sum(a, b, 0, 0).options.forEach { o ->
+                GlassButton("$o", GlanceModifier.defaultWeight(), false, game("$o"))
+                Spacer(GlanceModifier.width(6.dp))
+              }
+              GlassButton("✕", GlanceModifier.width(40.dp), false, game("close"))
             }
           } else {
             Text("Enjoy the holiday!", style = style(20, Mint))
@@ -184,10 +186,12 @@ class TodayWidget : GlanceAppWidget() {
           it.faculty?.let { f -> Text(f, style = style(13), maxLines = 1) }
           Text(listOfNotNull(it.smallCode, it.room, "till ${clock(it.end)}").joinToString(" · "), style = style(11, Soft), maxLines = 1)
         } }
-        next?.takeIf { s.current == null }?.let { (d, p) ->
-          Text("Next: ${p.title}", style = style(15), maxLines = 2)
-          Text("${d.dayName().take(3).uppercase()} ${clock(p.start)} – ${clock(p.end)} · ${p.detail}", style = style(12, Soft), maxLines = 2)
-        }
+        val upcoming = s.current?.let { now -> periodsOn(table, calendar, today)
+          .firstOrNull { it.busy && it.start > time && it.subject != now.subject }?.let { DatedPeriod(today, it) } } ?: next
+        upcoming?.let { (d, p) -> Column {
+          Text("Next: ${p.title}", style = style(if (s.current == null) 15 else 12), maxLines = 1)
+          Text("${d.dayName().take(3).uppercase()} ${clock(p.start)} – ${clock(p.end)} · ${listOfNotNull(p.faculty, p.room).joinToString(" · ")}", style = style(11, Soft), maxLines = 2)
+        } }
         if (canPlay) {
           Spacer(GlanceModifier.height(8.dp))
           GlassButton("Play game", GlanceModifier.fillMaxWidth(), true, game("open"))
@@ -205,14 +209,7 @@ class TodayWidget : GlanceAppWidget() {
           }
           val (a, c) = store.summary()[target.subject] ?: (0 to 0)
           Spacer(GlanceModifier.height(8.dp))
-          Row(GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.pill_off)).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(if (c == 0) "–" else "${100 * a / c}%", style = style(26, Mint))
-            Column(GlanceModifier.padding(start = 12.dp)) {
-              Text(target.title, style = style(13), maxLines = 1)
-              Text("$a attended of $c completed", style = style(12, Soft))
-            }
-          }
+          Text("${if (c == 0) "–" else "${100 * a / c}%"} · $a of $c attended", GlanceModifier.padding(top = 4.dp), style(12, Mint), maxLines = 1)
         }
       }
     }
@@ -225,9 +222,9 @@ class GameAction : ActionCallback {
     updateAppWidgetState(context, glanceId) { p ->
       if (move == "open" || move == "close") p[openKey] = move == "open"
       else {
-        val old = Game(p[numberKey] ?: 5, p[streakKey] ?: 0, p[bestKey] ?: 0)
-        val g = guess(old, move == "up", ((1..9) - old.number).random())
-        p[numberKey] = g.number; p[streakKey] = g.streak; p[bestKey] = g.best
+        val old = Sum(p[aKey] ?: 6, p[bKey] ?: 7, p[streakKey] ?: 0, p[bestKey] ?: 0)
+        val n = reply(old, move.toIntOrNull() ?: -1, (2..12).random(), (2..12).random())
+        p[aKey] = n.a; p[bKey] = n.b; p[streakKey] = n.streak; p[bestKey] = n.best
       }
       p[tick] = System.nanoTime()
     }

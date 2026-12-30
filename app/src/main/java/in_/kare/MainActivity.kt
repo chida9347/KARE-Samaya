@@ -102,7 +102,8 @@ class MainActivity : ComponentActivity() {
             Text("Section: ${id.getOrElse(2) { "" }.uppercase()}")
             if (id.take(2) == listOf("ece", "3")) Text("Elective: ${store.elective?.substringAfter("elective-") ?: "none"}")
             Pill("Change profile", true) { setup = true }
-            Text("KARE Samaya 1.5 · bundled timetable version 1", color = Soft)
+          DboPicker(store) { saved() }
+            Text("KARE Samaya 1.6 · bundled timetable version 1", color = Soft)
             Text("Declared holidays", color = Mint)
             if (dayStore.declaredHolidays().isEmpty()) Text("None", color = Soft)
             dayStore.declaredHolidays().forEach { d ->
