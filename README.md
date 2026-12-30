@@ -1,271 +1,81 @@
-# KARE Samaya
+<p align="center"><img src="docs/logo.svg" width="140" alt="KARE Samaya logo"></p>
 
-> A student-focused timetable and attendance companion for students of Kalasalingam Academy of Research and Education (KARE).
+<h1 align="center">KARE Samaya</h1>
+<p align="center"><b>Your Campus. Your Schedule.</b><br>
+Your class timetable and attendance in one Android app, made for KARE students.</p>
 
-KARE Samaya brings a student's class schedule, current and upcoming classes, attendance records, and a home-screen widget together in one Android app. Students select their department, year, and section to load the corresponding timetable.
+<p align="center"><a href="https://github.com/chida9347/KARE-Samaya/releases/latest"><b>⬇ Download the latest app</b></a></p>
 
-**This is an independent student project and is not an official KARE university application.**
+> This is a student project. It is **not** an official app of Kalasalingam Academy of Research and Education.
 
-<p align="center">
-  <a href="https://github.com/chida9347/KARE-Samaya/releases/latest">
-    <img src="https://img.shields.io/github/v/release/chida9347/KARE-Samaya?label=Latest%20release" alt="Latest release">
-  </a>
-  <img src="https://img.shields.io/badge/Platform-Android-brightgreen" alt="Platform Android">
-  <img src="https://img.shields.io/badge/Language-Kotlin-purple" alt="Kotlin">
-  <img src="https://img.shields.io/badge/Minimum%20SDK-26-orange" alt="Minimum SDK 26">
-</p>
+## What it looks like
 
-## Download
+| Your week | Mark attendance |
+|:---:|:---:|
+| <img src="docs/week.jpg" width="260" alt="Weekly timetable screen"> | <img src="docs/attendance.jpg" width="260" alt="Attendance marking screen"> |
 
-**Latest version: [KARE Samaya v1.6](https://github.com/chida9347/KARE-Samaya/releases/tag/v1.6)**
+*These pictures are from an earlier version. The newest version shows course names as well.*
 
-1. Open the [Latest Releases](https://github.com/chida9347/KARE-Samaya/releases/latest) page.
-2. Open the latest release.
-3. Download `app-release.apk` from the Assets section.
-4. Open the downloaded APK on your Android device.
-5. If Android asks, allow your browser or file manager to install apps from that source.
-6. Complete installation and open KARE Samaya.
+## Install it in 4 steps
 
-The app is built for Android 8.0 (API 26) and later. Install updates over the existing app to preserve app data. Android may reject an update if it was signed with a different signing key.
+You need an Android phone with Android 8 or newer.
 
-## Features
+1. Open the [download page](https://github.com/chida9347/KARE-Samaya/releases/latest).
+2. Under **Assets**, tap `app-release.apk`.
+3. Open the downloaded file. If your phone asks, allow your browser to install apps.
+4. Tap **Install** and open the app.
 
-### Timetable
-- Personalized timetable based on department, year, and section.
-- Home screen shows the current class or campus status and the next scheduled class.
-- Weekly timetable organized by the university's Day Order.
-- Displays class times and available room and faculty details.
-- Edit a class's venue or lecturer locally and restore the bundled timetable details when needed.
-- Supports configured CSE, ECE, and IT timetable datasets included in the app.
+**First time:** choose your department, year and section.
 
-### Attendance
-- Mark a scheduled class as Present, Absent, or Cancelled.
-- Mark eligible current or previous classes.
-- Mark multiple unmarked classes as attended.
-- Undo the most recent attendance change.
-- View subject-wise and overall attendance percentages.
-- See how many classes are needed to reach the 75% attendance target, or how many can be missed while maintaining it.
-- Manually adjust subject attendance counts when necessary.
+## What you can do
 
-### Day Order and holidays
-- Uses the bundled Day Order calendar to select the correct weekday timetable.
-- Declare a published working day as a holiday.
-- Recalculate subsequent Day Orders after a declared holiday.
-- Undo a declared holiday.
+**📅 See your classes**
+- Know your current and next class, with the lecturer, room and time.
+- Follow the college Day Order (Day 1 to Day 5), including after holidays.
+- Pick your Design Build Operate faculty under **Profile** to see your room.
 
-### Home-screen widget
-- Shows current class or break information and the next class.
-- Refreshes around timetable boundaries and relevant time changes.
-- Provides attendance information and other time-dependent widget views.
-- Includes quick attendance actions where supported.
+**✅ Track attendance**
+- Tap **Present**, **Absent** or **Cancelled** for each class.
+- See each subject's percentage.
+- Find out how many classes you must attend, or can miss, to stay at 75%.
 
-### Profile
-- Change the selected department, year, and section.
-- Select an elective slot for supported ECE third-year schedules.
+**✏️ Fix your own timetable**
+- Seeing a class you don't have? Delete it for one day or every week.
+- Missing a class? Tap **Add class**.
+- Restore a deleted class under **Week → Your changes**.
 
-## Screenshots
+**📱 Use the home-screen widget**
+- See your classes without opening the app.
+- Play Quick Maths on holidays and long breaks.
 
-Screenshots and a demonstration video can be added here as the project UI is documented.
+To add the widget, press and hold an empty space on your home screen, tap **Widgets**, then choose **KARE Samaya**.
 
-## Tech stack
+## Common questions
 
-| Component | Technology |
-|---|---|
-| Programming language | Kotlin |
-| UI | Jetpack Compose |
-| UI components | Material 3 |
-| Home-screen widget | AndroidX Glance AppWidget |
-| Build system | Gradle Kotlin DSL |
-| Android Gradle Plugin | 8.5.2 |
-| Kotlin | 2.0.21 |
-| Compile SDK | 34 |
-| Target SDK | 34 |
-| Minimum SDK | 26 |
-| Unit testing | JUnit 4 |
+**Do I need the internet?** No for timetable and attendance. It is used only to check for updates.
 
-## Project structure
+**Where is my data?** Your attendance stays on your phone. There is no account.
 
-```text
-KARE-Samaya/
-├── .github/
-│   └── workflows/
-│       └── build.yml              # CI build and release workflow
-├── app/
-│   ├── build.gradle.kts           # Android app configuration and dependencies
-│   └── src/
-│       ├── main/
-│       │   ├── assets/
-│       │   │   ├── dayorder.json  # Published Day Order data
-│       │   │   └── timetables/    # Bundled section timetable JSON files
-│       │   ├── java/in_/kare/
-│       │   │   ├── Core.kt
-│       │   │   ├── DayOrder.kt
-│       │   │   ├── Extras.kt
-│       │   │   ├── Glass.kt
-│       │   │   ├── HourState.kt
-│       │   │   ├── MainActivity.kt
-│       │   │   ├── Screens.kt
-│       │   │   ├── Store.kt
-│       │   │   ├── Update.kt
-│       │   │   ├── Widget.kt
-│       │   │   └── WidgetMessages.kt
-│       │   └── res/               # Android resources and widget configuration
-│       └── test/                  # Unit tests
-├── tools/
-│   ├── extract.py
-│   └── import_schedules.py
-├── build.gradle.kts
-├── gradle.properties
-└── settings.gradle.kts
-```
+**How do I update?** The app shows an update window when a new version is ready. Install it over the old one.
 
-## Getting started (development)
+**Will I lose my attendance?** Uninstalling the app erases it, so update without uninstalling.
 
-### Requirements
+**My timetable is wrong. What should I do?** Fix it in the app, then [report it here](https://github.com/chida9347/KARE-Samaya/issues) with your department, year and section.
 
-- Android Studio with Android SDK 34 installed.
-- JDK 17.
-- Gradle 8.7.
-- An Android device or emulator running Android 8.0 (API 26) or later.
+## For developers
 
-> The repository currently does not include the Gradle Wrapper. The commands below therefore use an installed Gradle 8.7 executable.
-
-### Clone the repository
+Built with Kotlin, Jetpack Compose and Glance.
 
 ```bash
 git clone https://github.com/chida9347/KARE-Samaya.git
 cd KARE-Samaya
+gradle testDebugUnitTest assembleDebug   # needs JDK 17, Android SDK 34, Gradle 8.7+
 ```
 
-### Run unit tests
+Timetables are in `app/src/main/assets/timetables/`. GitHub Actions builds the signed APK, and pushing a tag such as `v1.6` publishes a release. The signing secrets it needs are `SIGNING_KEY`, `KEY_STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
 
-```bash
-gradle testDebugUnitTest
-```
+There is no license file yet, so no reuse permission is granted.
 
-### Build a debug APK
+---
 
-```bash
-gradle assembleDebug
-```
-
-The debug APK is generated at:
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-You can install it on a connected device with:
-
-```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-## Building a signed release
-
-The release build uses a signing keystore. Do not commit your keystore or passwords to the repository.
-
-The Android Gradle configuration reads these environment variables:
-
-- `KEY_STORE_PASSWORD`
-- `KEY_ALIAS`
-- `KEY_PASSWORD`
-
-The keystore is expected at the project root as `kare.jks`.
-
-To build locally, provide the keystore and the three environment variables, then run:
-
-```bash
-gradle testDebugUnitTest assembleRelease
-```
-
-The release APK is generated at:
-
-```text
-app/build/outputs/apk/release/app-release.apk
-```
-
-## Continuous integration and releases
-
-The GitHub Actions workflow in `.github/workflows/build.yml`:
-
-1. Checks out the repository.
-2. Sets up JDK 17, Gradle 8.7, and the Android SDK.
-3. Restores the release keystore from GitHub Actions secrets.
-4. Runs unit tests and builds the signed release APK.
-5. Verifies the APK signature.
-6. Uploads the APK as a workflow artifact.
-7. Publishes the APK as a GitHub Release when a version tag is pushed.
-
-The workflow expects these GitHub Actions secrets:
-
-- `SIGNING_KEY` — Base64-encoded keystore file.
-- `KEY_STORE_PASSWORD`
-- `KEY_ALIAS`
-- `KEY_PASSWORD`
-
-To publish a release, create and push a version tag, for example:
-
-```bash
-git tag v1.6
-git push origin v1.6
-```
-
-Check the [Actions tab](https://github.com/chida9347/KARE-Samaya/actions) for build results and the [Releases page](https://github.com/chida9347/KARE-Samaya/releases) for published APKs.
-
-## Timetable data
-
-Timetable files are bundled as JSON resources under:
-
-```text
-app/src/main/assets/timetables/
-```
-
-The Day Order calendar is stored at:
-
-```text
-app/src/main/assets/dayorder.json
-```
-
-The repository also contains helper scripts under `tools/` for timetable extraction and importing schedules. When adding or correcting a timetable, keep the JSON data consistent with the format expected by the app's timetable parser and verify the relevant tests before releasing an update.
-
-## Data and permissions
-
-- Timetable and Day Order data are bundled with the application.
-- Attendance, profile choices, local timetable edits, and declared holidays are stored on the device.
-- The app does not currently provide account-based cloud synchronization.
-- Internet permission is used by the app's release-update check.
-- Boot and time-change receivers help refresh the home-screen widget.
-
-## Testing
-
-Unit tests are located in `app/src/test/`. They cover timetable and schedule handling, Day Order behavior, attendance-related logic, screen helpers, update-version comparison, and widget messages.
-
-Run the test suite with:
-
-```bash
-gradle testDebugUnitTest
-```
-
-## Contributing
-
-Contributions and timetable corrections are welcome.
-
-1. Fork the repository.
-2. Create a branch for your change.
-3. Make the change and add or update tests where appropriate.
-4. Run `gradle testDebugUnitTest`.
-5. Open a pull request with a clear description of the change.
-
-For timetable contributions, include the department, year, section, and source or confirmation for the schedule correction.
-
-## Maintainer
-
-**N Chidananda**
-
-- GitHub: [@chida9347](https://github.com/chida9347)
-- Repository: [KARE-Samaya](https://github.com/chida9347/KARE-Samaya)
-
-## License
-
-No license file is currently present in this repository. Unless a license is added, the project should be treated as having **no explicitly granted open-source reuse permissions**.
+Developed by nimma geleya, mee snehithudu · [@chida9347](https://github.com/chida9347)
