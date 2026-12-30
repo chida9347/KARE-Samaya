@@ -17,7 +17,7 @@ KARE Samaya brings a student's class schedule, current and upcoming classes, att
 
 ## Download
 
-**Latest version: [KARE Samaya v1.5](https://github.com/chida9347/KARE-Samaya/releases/tag/v1.5)**
+**Latest version: [KARE Samaya v1.6](https://github.com/chida9347/KARE-Samaya/releases/tag/v1.6)**
 
 1. Open the [Latest Releases](https://github.com/chida9347/KARE-Samaya/releases/latest) page.
 2. Open the latest release.
